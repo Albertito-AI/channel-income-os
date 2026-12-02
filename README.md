@@ -121,7 +121,7 @@ institutional enquiries can be scoped around the channels, users and intended
 workflow. A commissioned review of authorised Studio exports may include a
 reviewed action queue and implementation note, with its scope agreed in advance.
 
-[**Discuss a licence or channel review**](https://www.alberttansinhon.com/#contact)
+[**Discuss a commissioned review or a separate commercial licence**](https://alberttansinhon.com/work-with-albert/#creator-review)
 with a short, non-confidential description of your intended use. Commercial terms
 are agreed privately. See [licensing scope and boundaries](COMMERCIAL.md).
 
