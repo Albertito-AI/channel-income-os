@@ -1,0 +1,10 @@
+{
+  "project": "channel-income-os",
+  "sources": [
+    "README.md",
+    "docs/METHODOLOGY.md",
+    "docs/EXPORT_GUIDE.md",
+    "DISCLAIMER.md"
+  ],
+  "sample_query": "impressions traffic"
+}
