@@ -26,8 +26,8 @@ This is an operating analysis, not an income forecast or guarantee.
 
 - The supplied table contains **12** videos.
 - The ten most-viewed videos produced **99.1%** of captured views and **88.8%** of captured revenue.
-- Learning-lane weighted retention: **52.1%**.
-- Other-lane weighted retention: **28.4%**.
+- Learning-lane weighted retention: **58.3%**.
+- Other-lane weighted retention: **25.8%**.
 
 ## Highest-priority actions
 
