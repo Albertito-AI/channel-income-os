@@ -86,7 +86,7 @@ def load_videos(path: Path, learning_terms: list[str] | None = None) -> list[Vid
             if " " in term:
                 if term in lowered:
                     return True
-            elif re.search(rf"\\b{re.escape(term)}\\b", lowered):
+            elif re.search(rf"\b{re.escape(term)}\b", lowered):
                 return True
         return False
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
