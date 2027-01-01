@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -36,6 +37,21 @@ class CliTests(unittest.TestCase):
                 path = output / name
                 self.assertTrue(path.exists(), name)
                 self.assertGreater(path.stat().st_size, 50, name)
+
+    def test_local_search_finds_private_enquiry_route(self) -> None:
+        companion = ROOT / "atlas_assist" / "assist.py"
+        for query in ("private enquiry", "contact", "commercial licence", "commissioned review"):
+            with self.subTest(query=query):
+                output = subprocess.check_output(
+                    [sys.executable, "-ISB", str(companion), "search", query],
+                    text=True,
+                )
+                matches = json.loads(output)["result"]["matches"]
+                self.assertTrue(matches)
+                self.assertIn(
+                    "https://alberttansinhon.com/work-with-albert/#creator-review",
+                    matches[0]["excerpt"],
+                )
 
     def test_missing_file_fails_cleanly(self) -> None:
         env = dict(__import__("os").environ)
