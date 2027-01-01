@@ -6,6 +6,8 @@ Channel Income OS is a local-first Python tool for creators, educators, musician
 
 > **Status:** public commercial preview, version 0.1.0. The software is useful now, but it does not guarantee views, distribution, monetisation eligibility or income.
 
+The [Channel Income OS white paper](wiki/Whitepaper.md) works through a fictional revenue target and explains what can go wrong when missing figures are recorded as zero.
+
 ## Why this exists
 
 Most channel dashboards tell you what happened. Channel Income OS is built to answer the harder operating questions:
