@@ -44,6 +44,26 @@ class AnalysisTests(unittest.TestCase):
         item = next(x for x in self.report["action_queue"] if x["video_id"] == "vid008")
         self.assertEqual(item["code"], "REVENUE_AUDIT")
 
+    def test_learning_lane_matches_words_and_phrases(self) -> None:
+        self.assertEqual(
+            {v.video_id for v in self.videos if v.lane == "learning"},
+            {"vid001", "vid002", "vid005", "vid009", "vid011"},
+        )
+
+    def test_custom_learning_terms_respect_word_boundaries(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "videos.csv"
+            path.write_text(
+                "Video title,Views\n"
+                "A COURT: hearing,1\n"
+                "Courtyard,1\n"
+                "The food court,1\n"
+                "A civil appeal today,1\n",
+                encoding="utf-8",
+            )
+            videos = load_videos(path, learning_terms=["court", "civil appeal"])
+        self.assertEqual([v.lane for v in videos], ["learning", "other", "learning", "learning"])
+
     def test_learning_retention_signal_is_preserved(self) -> None:
         self.assertGreater(
             self.report["learning"]["retention_ratio"],
