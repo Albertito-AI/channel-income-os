@@ -9,7 +9,13 @@ from typing import Any
 from .utils import format_duration
 
 
-def money(value: float, currency: str) -> str:
+def multiple(value: float | None) -> str:
+    return "Unavailable" if value is None else f"{value:,.1f}×"
+
+
+def money(value: float | None, currency: str) -> str:
+    if value is None:
+        return "Unavailable"
     return f"{currency} {value:,.2f}"
 
 
@@ -46,12 +52,14 @@ def render_markdown(report: dict[str, Any], warnings: list[str]) -> str:
         f"- Current period revenue: **{money(s['estimated_revenue'], currency)}**",
         f"- Monthly income target: **{money(report['target_monthly_income'], currency)}**",
         f"- Effective RPM: **{money(report['effective_rpm'], currency)} per 1,000 views**",
-        f"- Target multiple: **{report['target_multiple']:,.1f}×**",
+        f"- Target multiple: **{multiple(report['target_multiple'])}**",
     ]
     if required is not None:
         lines.append(f"- Views required at the current effective RPM: **{required:,.0f}**")
+    elif report["effective_rpm"] is None:
+        lines.append("- Views required cannot be calculated without revenue and a positive view count.")
     else:
-        lines.append("- Views required cannot be calculated because the current effective RPM is zero.")
+        lines.append("- Views required cannot be calculated without a positive effective RPM.")
     lines += [
         "",
         "This is an operating analysis, not an income forecast or guarantee.",
@@ -71,7 +79,9 @@ def render_markdown(report: dict[str, Any], warnings: list[str]) -> str:
         "## Portfolio signals",
         "",
         f"- The supplied table contains **{report['captured_video_count']:,}** videos.",
-        f"- The ten most-viewed videos produced **{report['top10_view_share']:.1%}** of captured views and **{report['top10_revenue_share']:.1%}** of captured revenue.",
+        (f"- The ten most-viewed videos produced **{report['top10_view_share']:.1%}** of captured views"
+         + (f" and **{report['top10_revenue_share']:.1%}** of captured revenue."
+            if report["top10_revenue_share"] is not None else ". Their revenue share is unavailable.")),
         f"- Learning-lane weighted retention: **{report['learning']['retention_ratio']:.1%}**.",
         f"- Other-lane weighted retention: **{report['other']['retention_ratio']:.1%}**.",
         "",
@@ -120,7 +130,7 @@ def render_html(report: dict[str, Any], warnings: list[str]) -> str:
         ("Period revenue", money(s["estimated_revenue"], currency)),
         ("Income target", money(report["target_monthly_income"], currency)),
         ("Effective RPM", money(report["effective_rpm"], currency)),
-        ("Target multiple", f"{report['target_multiple']:,.1f}×"),
+        ("Target multiple", f"{multiple(report['target_multiple'])}"),
         ("Views", f"{s['views']:,}"),
         ("Views needed", f"{required:,.0f}" if required is not None else "n/a"),
     ]

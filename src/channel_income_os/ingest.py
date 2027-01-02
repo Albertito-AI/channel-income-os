@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import math
 import re
 from pathlib import Path
 from typing import Iterable
@@ -59,6 +60,28 @@ def _find_column(fieldnames: Iterable[str], aliases: Iterable[str]) -> str | Non
     return None
 
 
+def _revenue_column(header: Iterable[str]) -> str | None:
+    # "Revenue per 1000 views" describes a rate, not an amount.
+    for field in header:
+        if re.fullmatch(r"(?:estimated)?revenue(?:(?!rpm|per)[a-z]{3})?", norm(field)):
+            return field
+    return None
+
+
+def _revenue(raw: object) -> float | None:
+    """A blank, placeholder or malformed amount cannot support an income estimate."""
+    value = "" if raw is None else str(raw).strip()
+    match = re.fullmatch(
+        r"(?:(?:[A-Z]{3}|[A-Z]{0,2}[$£€¥])\s*)?(?P<amount>[+-]?"
+        r"(?:(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]*)?|\.[0-9]+)"
+        r"(?:[eE][+-]?[0-9]+)?)(?:\s*[A-Z]{3})?", value
+    )
+    if not match:
+        return None
+    amount = float(match["amount"].replace(",", ""))
+    return amount if math.isfinite(amount) else None
+
+
 def _detect_header(rows: list[list[str]]) -> tuple[int, list[str]]:
     for index, row in enumerate(rows[:20]):
         normalized = {norm(cell) for cell in row}
@@ -96,6 +119,7 @@ def load_videos(path: Path, learning_terms: list[str] | None = None) -> list[Vid
     header_index, header = _detect_header(raw_rows)
     rows = raw_rows[header_index + 1 :]
     columns = {key: _find_column(header, aliases) for key, aliases in ALIASES.items()}
+    columns["revenue"] = _revenue_column(header)
     if not columns["views"] or not (columns["video_id"] or columns["title"]):
         raise ValueError("The video export needs Views and either Content/Video ID or Video title.")
 
@@ -123,7 +147,7 @@ def load_videos(path: Path, learning_terms: list[str] | None = None) -> list[Vid
             views=parse_int(row.get(columns["views"] or "")),
             watch_hours=parse_number(row.get(columns["watch_hours"] or "")),
             average_view_duration_seconds=parse_duration(row.get(columns["avg_duration"] or "")),
-            estimated_revenue=parse_number(row.get(columns["revenue"] or "")),
+            estimated_revenue=_revenue(row.get(columns["revenue"] or "")),
             rpm=parse_number(row.get(columns["rpm"] or "")),
             impressions=parse_int(row.get(columns["impressions"] or "")),
             ctr_percent=parse_number(row.get(columns["ctr"] or "")),
@@ -139,13 +163,26 @@ def load_videos(path: Path, learning_terms: list[str] | None = None) -> list[Vid
 
 def load_summary(path: Path | None, videos: list[VideoRecord], currency: str) -> tuple[ChannelSummary, list[str]]:
     warnings: list[str] = []
+    missing = sum(v.estimated_revenue is None for v in videos)
+    if missing:
+        warnings.append(
+            f"Revenue is unavailable for {missing} of {len(videos)} videos. "
+            "Complete the missing amounts before using video totals or revenue shares."
+        )
+
+    def supplied_amount(raw: object) -> float | None:
+        value = _revenue(raw)
+        if value is None:
+            warnings.append("Channel revenue is unavailable. Check the summary export and its currency.")
+        return value
+
     if path is None:
         warnings.append(
             "No channel summary export supplied. Aggregate values were reconstructed from the video table "
             "and may understate the channel if Studio capped the export."
         )
         views = sum(v.views for v in videos)
-        revenue = sum(v.estimated_revenue for v in videos)
+        revenue = None if missing or not videos else sum(v.estimated_revenue for v in videos)
         watch_hours = sum(v.watch_hours for v in videos)
         impressions = sum(v.impressions for v in videos)
         avg_duration = (
@@ -183,7 +220,7 @@ def load_summary(path: Path | None, videos: list[VideoRecord], currency: str) ->
             subscribers=parse_int(metric(SUMMARY_ALIASES["subscribers"])),
             views=parse_int(metric(SUMMARY_ALIASES["views"])),
             watch_hours=parse_number(metric(SUMMARY_ALIASES["watch_hours"])),
-            estimated_revenue=parse_number(metric(SUMMARY_ALIASES["estimated_revenue"])),
+            estimated_revenue=supplied_amount(mapping.get(_revenue_column(mapping))),
             impressions=parse_int(metric(SUMMARY_ALIASES["impressions"])),
             ctr_percent=parse_number(metric(SUMMARY_ALIASES["ctr_percent"])),
             average_view_duration_seconds=parse_duration(metric(SUMMARY_ALIASES["average_view_duration_seconds"])),
@@ -202,7 +239,7 @@ def load_summary(path: Path | None, videos: list[VideoRecord], currency: str) ->
         subscribers=parse_int(row.get(columns["subscribers"] or "")),
         views=parse_int(row.get(columns["views"] or "")),
         watch_hours=parse_number(row.get(columns["watch_hours"] or "")),
-        estimated_revenue=parse_number(row.get(columns["estimated_revenue"] or "")),
+        estimated_revenue=supplied_amount(row.get(_revenue_column(header))),
         impressions=parse_int(row.get(columns["impressions"] or "")),
         ctr_percent=parse_number(row.get(columns["ctr_percent"] or "")),
         average_view_duration_seconds=parse_duration(row.get(columns["average_view_duration_seconds"] or "")),

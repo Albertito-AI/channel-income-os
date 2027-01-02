@@ -13,7 +13,7 @@ class VideoRecord:
     views: int = 0
     watch_hours: float = 0.0
     average_view_duration_seconds: float = 0.0
-    estimated_revenue: float = 0.0
+    estimated_revenue: float | None = None
     rpm: float = 0.0
     impressions: int = 0
     ctr_percent: float = 0.0
@@ -29,9 +29,9 @@ class VideoRecord:
         return max(0.0, min(1.5, self.average_view_duration_seconds / self.duration_seconds))
 
     @property
-    def effective_rpm(self) -> float:
-        if self.views <= 0:
-            return 0.0
+    def effective_rpm(self) -> float | None:
+        if self.estimated_revenue is None or self.views <= 0:
+            return None
         return (self.estimated_revenue / self.views) * 1000.0
 
 
@@ -42,7 +42,7 @@ class ChannelSummary:
     subscribers: int = 0
     views: int = 0
     watch_hours: float = 0.0
-    estimated_revenue: float = 0.0
+    estimated_revenue: float | None = None
     impressions: int = 0
     ctr_percent: float = 0.0
     average_view_duration_seconds: float = 0.0
@@ -51,7 +51,7 @@ class ChannelSummary:
     currency: str = "USD"
 
     @property
-    def effective_rpm(self) -> float:
-        if self.views <= 0:
-            return 0.0
+    def effective_rpm(self) -> float | None:
+        if self.estimated_revenue is None or self.views <= 0:
+            return None
         return (self.estimated_revenue / self.views) * 1000.0

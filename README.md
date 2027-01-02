@@ -31,6 +31,31 @@ One command creates:
 
 The software runs locally and sends no telemetry.
 
+## Reading incomplete revenue data
+
+A blank amount, an absent revenue column and an unrecognised amount all mean
+that no usable amount was reported. An explicit zero counts as an observation.
+If one of two videos reports USD 3.50 and the second leaves revenue blank, the
+observed subtotal is USD 3.50. The total across both videos remains unknown.
+
+* The scorecard records unavailable amounts and dependent ratios as `null`.
+  An incomplete table also includes `video_revenue_coverage` with the observed
+  count, missing count and observed subtotal. The subtotal is `null` if the
+  table contains no observed amounts.
+* The queue leaves a missing revenue or rate field empty. The dashboard and
+  report display “Unavailable”. An independently supplied channel summary
+  can support channel figures while video-level shares remain unavailable.
+* Supply one currency and a decimal point. Commas may group thousands.
+  The importer does not convert currencies. A rate per thousand views cannot
+  substitute for an amount.
+
+The optional [offline comparison](benchmarks/revenue_coverage.py) checks all
+6,561 combinations of eight missing, zero or positive amounts. With pandas
+2.2.3 available, run `PYTHONPATH=src python benchmarks/revenue_coverage.py`
+from the repository root on macOS or Linux. The observed subtotal requires
+one recorded amount. The full eight-video total requires eight. The main
+application has no pandas dependency.
+
 ## Quick demonstration
 
 Python 3.11 or later is required.
